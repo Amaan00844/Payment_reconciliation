@@ -1,0 +1,51 @@
+issue_type,order_id,payment_id,amount,explanation
+DUPLICATE_PAYMENT,PG100986,6205587187,719.20,"Order PG100986 was charged 2 times (3652796264, 6205587187) via cashfree with no refund issued for the duplicate charge of Rs 719.20."
+DUPLICATE_PAYMENT,PG101955,3800960584,1198.50,"Order PG101955 was charged 2 times (2633335751, 3800960584) via cashfree with no refund issued for the duplicate charge of Rs 1198.50."
+DUPLICATE_PAYMENT,PG102291,8607803914,2427.30,"Order PG102291 was charged 2 times (5057220218, 8607803914) via cashfree with no refund issued for the duplicate charge of Rs 2427.30."
+DUPLICATE_PAYMENT,PG103813,pay_GGr4yY3pfPseKX,1917.60,"Order PG103813 was charged 2 times (pay_W3TcxYEJDbrBus, pay_GGr4yY3pfPseKX) via razorpay with no refund issued for the duplicate charge of Rs 1917.60."
+FALSE_PAID_ORDER,PG104737,pay_8XvNpB8CR2Tsy2,363.10,"Order PG104737 is marked 'paid' in store for Rs 363.10, but no successful razorpay payment exists (failed attempts: 1)."
+FALSE_PAID_ORDER,PG102554,pay_kTaVQ2q4ST72Jm,460.75,"Order PG102554 is marked 'paid' in store for Rs 460.75, but no successful razorpay payment exists (failed attempts: 1)."
+FALSE_PAID_ORDER,PG101724,7433112483,809.10,"Order PG101724 is marked 'paid' in store for Rs 809.10, but no successful cashfree payment exists (failed attempts: 1)."
+FALSE_PAID_ORDER,PG102851,pay_zrLaKBXvZ3xZxY,1278.40,"Order PG102851 is marked 'paid' in store for Rs 1278.40, but no successful razorpay payment exists (failed attempts: 1)."
+FALSE_PAID_ORDER,PG100439,pay_vBDpL3y2PGnYDg,1198.50,"Order PG100439 is marked 'paid' in store for Rs 1198.50, but no successful razorpay payment exists (failed attempts: 1)."
+PAYMENT_AMOUNT_MISMATCH,PG100578,pay_wQ75QqRqp3UPEB,200.00,"Order PG100578 total is Rs 718.20, but razorpay payment pay_wQ75QqRqp3UPEB captured Rs 518.20 (difference of Rs 200.00)."
+PAYMENT_AMOUNT_MISMATCH,PG100899,pay_XgMy97iRqejNAv,50.00,"Order PG100899 total is Rs 1144.95, but razorpay payment pay_XgMy97iRqejNAv captured Rs 1094.95 (difference of Rs 50.00)."
+PAYMENT_AMOUNT_MISMATCH,PG102267,pay_stp83vjUb24swy,200.00,"Order PG102267 total is Rs 998.00, but razorpay payment pay_stp83vjUb24swy captured Rs 798.00 (difference of Rs 200.00)."
+PAYMENT_AMOUNT_MISMATCH,PG104207,pay_9cLuWvzasfAPLe,150.00,"Order PG104207 total is Rs 328.20, but razorpay payment pay_9cLuWvzasfAPLe captured Rs 178.20 (difference of Rs 150.00)."
+PAYMENT_AMOUNT_MISMATCH,PG104690,4956225650,50.00,"Order PG104690 total is Rs 748.50, but cashfree payment 4956225650 captured Rs 698.50 (difference of Rs 50.00)."
+ORPHAN_PAYMENT,PG953665,pay_5bvnNByBysqCRi,1098.00,"Successful razorpay payment pay_5bvnNByBysqCRi of Rs 1098.00 references order PG953665, which does not exist in store orders."
+ORPHAN_PAYMENT,PG914441,pay_CXph9AFMvSvTKw,499.00,"Successful razorpay payment pay_CXph9AFMvSvTKw of Rs 499.00 references order PG914441, which does not exist in store orders."
+ORPHAN_PAYMENT,PG950081,pay_KsHhkpVJ2cyANK,499.00,"Successful razorpay payment pay_KsHhkpVJ2cyANK of Rs 499.00 references order PG950081, which does not exist in store orders."
+ORPHAN_PAYMENT,PG986829,pay_Lr9HXVJYqVwKiR,649.00,"Successful razorpay payment pay_Lr9HXVJYqVwKiR of Rs 649.00 references order PG986829, which does not exist in store orders."
+ORPHAN_PAYMENT,PG940139,pay_NTQaxis3kcnGTm,899.00,"Successful razorpay payment pay_NTQaxis3kcnGTm of Rs 899.00 references order PG940139, which does not exist in store orders."
+ORPHAN_PAYMENT,PG941819,pay_RMwLqHeGLRyMDq,649.00,"Successful razorpay payment pay_RMwLqHeGLRyMDq of Rs 649.00 references order PG941819, which does not exist in store orders."
+UNSETTLED_PAYMENT,PG100231,3889041823,1017.45,Captured cashfree payment 3889041823 (order PG100231) for Rs 1017.45 on 2026-11-09 has not been settled as of 2026-12-09.
+UNSETTLED_PAYMENT,PG104827,7100124334,1098.00,Captured cashfree payment 7100124334 (order PG104827) for Rs 1098.00 on 2026-11-27 has not been settled as of 2026-12-09.
+UNSETTLED_PAYMENT,PG101879,9131261832,549.00,Captured cashfree payment 9131261832 (order PG101879) for Rs 549.00 on 2026-11-21 has not been settled as of 2026-12-09.
+UNSETTLED_PAYMENT,PG104059,pay_2N2bhMrvtEzbr5,799.00,Captured razorpay payment pay_2N2bhMrvtEzbr5 (order PG104059) for Rs 799.00 on 2026-11-02 has not been settled as of 2026-12-09.
+UNSETTLED_PAYMENT,PG100579,pay_hwnQYMeXcZJwxB,958.40,Captured razorpay payment pay_hwnQYMeXcZJwxB (order PG100579) for Rs 958.40 on 2026-11-25 has not been settled as of 2026-12-09.
+UNSETTLED_PAYMENT,PG103482,pay_ieYje6XD4pm9Cu,898.00,Captured razorpay payment pay_ieYje6XD4pm9Cu (order PG103482) for Rs 898.00 on 2026-11-27 has not been settled as of 2026-12-09.
+UNSETTLED_PAYMENT,PG101424,pay_kSghNrLCKVs4S6,1199.00,Captured razorpay payment pay_kSghNrLCKVs4S6 (order PG101424) for Rs 1199.00 on 2026-11-09 has not been settled as of 2026-12-09.
+MISSING_BANK_CREDIT,,setl_t7rhN3EfRde7 (UTR231010945975),79720.43,"Razorpay settlement batch setl_t7rhN3EfRde7 (UTR UTR231010945975, 2026-11-13) for net Rs 79720.43 never appeared in the bank statement."
+BANK_CREDIT_MISMATCH,,84124710 (UTR919520984634),250.00,"Cashfree settlement batch 84124710 (UTR UTR919520984634) reported net Rs 23633.04, but bank received Rs 23383.04 (shortfall of Rs 250.00)."
+FAILED_REFUND,PG104189,rfnd_sfGP2HF2pVsJ,1198.50,Refund rfnd_sfGP2HF2pVsJ of Rs 1198.50 for order PG104189 (cashfree) failed and has not reached the customer.
+FAILED_REFUND,PG102478,rfnd_fECDNc6adAdP,549.00,Refund rfnd_fECDNc6adAdP of Rs 549.00 for order PG102478 (razorpay) failed and has not reached the customer.
+FAILED_REFUND,PG104172,rfnd_mwzgrjmE2YpT,498.00,Refund rfnd_mwzgrjmE2YpT of Rs 498.00 for order PG104172 (razorpay) failed and has not reached the customer.
+FAILED_REFUND,PG101554,rfnd_uXdzDbns9XWt,448.20,Refund rfnd_uXdzDbns9XWt of Rs 448.20 for order PG101554 (razorpay) failed and has not reached the customer.
+UNSETTLED_CHARGEBACK,,disp_aLQAB7RABV,1347.75,"Chargeback disp_aLQAB7RABV (lost, razorpay payment pay_9QntuvFsL7ni6t) for Rs 1347.75 has not yet been deducted in gateway settlements."
+UNSETTLED_CHARGEBACK,,disp_9Cj2LNWA97,1198.00,"Chargeback disp_9Cj2LNWA97 (lost, cashfree payment 7527394528) for Rs 1198.00 has not yet been deducted in gateway settlements."
+OVERDUE_COD_REMITTANCE,PG104273,,678.30,"COD order PG104273 (Rs 678.30) was delivered on 2026-11-03 (36 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+COD_SHORT_REMITTANCE,PG103199,832420095410,100.00,Courier Bluedart (AWB 832420095410) collected Rs 799.00 for COD order PG103199 but remitted only Rs 699.00 (short by Rs 100.00).
+COD_SHORT_REMITTANCE,PG102367,027679918244,100.00,Courier Bluedart (AWB 027679918244) collected Rs 549.00 for COD order PG102367 but remitted only Rs 449.00 (short by Rs 100.00).
+OVERDUE_COD_REMITTANCE,PG100100,,498.00,"COD order PG100100 (Rs 498.00) was delivered on 2026-11-10 (29 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+OVERDUE_COD_REMITTANCE,PG101225,,2548.30,"COD order PG101225 (Rs 2548.30) was delivered on 2026-11-12 (27 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+OVERDUE_COD_REMITTANCE,PG100388,,1499.00,"COD order PG100388 (Rs 1499.00) was delivered on 2026-11-11 (28 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+OVERDUE_COD_REMITTANCE,PG104322,,528.20,"COD order PG104322 (Rs 528.20) was delivered on 2026-11-14 (25 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+OVERDUE_COD_REMITTANCE,PG103598,,1598.00,"COD order PG103598 (Rs 1598.00) was delivered on 2026-11-13 (26 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+COD_SHORT_REMITTANCE,PG103552,629772916169,100.00,Courier Delhivery (AWB 629772916169) collected Rs 798.00 for COD order PG103552 but remitted only Rs 698.00 (short by Rs 100.00).
+COD_SHORT_REMITTANCE,PG101333,642491485961,150.00,Courier Bluedart (AWB 642491485961) collected Rs 1348.50 for COD order PG101333 but remitted only Rs 1198.50 (short by Rs 150.00).
+OVERDUE_COD_REMITTANCE,PG102702,,958.40,"COD order PG102702 (Rs 958.40) was delivered on 2026-11-20 (19 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+OVERDUE_COD_REMITTANCE,PG104374,,878.40,"COD order PG104374 (Rs 878.40) was delivered on 2026-11-17 (22 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+OVERDUE_COD_REMITTANCE,PG104138,,559.20,"COD order PG104138 (Rs 559.20) was delivered on 2026-11-21 (18 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+OVERDUE_COD_REMITTANCE,PG102113,,385.75,"COD order PG102113 (Rs 385.75) was delivered on 2026-11-22 (17 days before 2026-12-09, exceeding 10-day SLA) with no courier remittance."
+COD_SHORT_REMITTANCE,PG104372,716892321711,100.00,Courier Delhivery (AWB 716892321711) collected Rs 899.00 for COD order PG104372 but remitted only Rs 799.00 (short by Rs 100.00).
