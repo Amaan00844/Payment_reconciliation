@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: pilgrim-payment-reconciliation
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: WEBHOOK_SECRET
+        sync: false
