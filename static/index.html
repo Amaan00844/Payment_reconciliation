@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pilgrim Finance — Payment Reconciliation Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Top Nav -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">₹</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">Payment Reconciliation Console</h1>
+          <p class="text-xs text-slate-400" id="run-meta">Loading latest reconciliation...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('overview')" id="tab-overview" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white">Reconciliation</button>
+        <button onclick="switchTab('webhooks')" id="tab-webhooks" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Live Webhooks</button>
+        <button onclick="switchTab('upload')" id="tab-upload" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Upload New Month</button>
+        <a href="/api/exceptions/export" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Export exceptions.csv</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- TAB 1: OVERVIEW & EXCEPTIONS -->
+    <section id="view-overview" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Expected Net</div>
+          <div class="text-xl font-bold text-white mt-1 tabular-nums" id="kpi-expected">—</div>
+          <div class="text-xs text-slate-500 mt-1" id="kpi-orders">—</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Received in Bank</div>
+          <div class="text-xl font-bold text-emerald-400 mt-1 tabular-nums" id="kpi-received">—</div>
+          <div class="text-xs text-slate-500 mt-1" id="kpi-received-sub">—</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">In Transit (COD ≤10d)</div>
+          <div class="text-xl font-bold text-sky-400 mt-1 tabular-nums" id="kpi-transit">—</div>
+          <div class="text-xs text-slate-500 mt-1" id="kpi-transit-sub">—</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Explained Exceptions</div>
+          <div class="text-xl font-bold text-amber-400 mt-1 tabular-nums" id="kpi-exceptions">—</div>
+          <div class="text-xs text-slate-500 mt-1" id="kpi-exceptions-sub">—</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Unexplained Variance</div>
+          <div class="text-xl font-bold mt-1 tabular-nums" id="kpi-variance">—</div>
+          <div class="text-xs mt-1" id="kpi-variance-badge">—</div>
+        </div>
+      </div>
+
+      <!-- Rupee Tie-Out & Boundary Insights -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Rupee Tie-Out Ledger</h2>
+            <button onclick="rerunBuiltin()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Re-run Engine</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <tbody id="tieout-body" class="divide-y divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Data Hygiene & Boundaries</h2>
+          <div class="space-y-3 text-xs text-slate-300" id="hygiene-box"></div>
+          <div class="pt-3 border-t border-slate-800">
+            <h3 class="text-xs font-semibold text-slate-400 uppercase mb-2">Exceptions by Type</h3>
+            <div id="type-summary" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exceptions Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Prioritised Exceptions</h2>
+            <p class="text-xs text-slate-400" id="ex-count-label">Showing all exceptions</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="filter-q" type="text" placeholder="Search order, payment, reason..." oninput="renderExceptions()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 w-56 focus:outline-none focus:border-emerald-500" />
+            <select id="filter-type" onchange="renderExceptions()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+              <option value="">All Issue Types</option>
+            </select>
+            <select id="filter-sev" onchange="renderExceptions()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+              <option value="">All Severities</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/90 text-slate-400 uppercase sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Severity</th>
+                <th class="py-2.5 px-3">Issue Type</th>
+                <th class="py-2.5 px-3">Order ID</th>
+                <th class="py-2.5 px-3">Payment / Ref ID</th>
+                <th class="py-2.5 px-3 text-right">Amount (₹)</th>
+                <th class="py-2.5 px-3">Explanation</th>
+              </tr>
+            </thead>
+            <tbody id="ex-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE WEBHOOKS -->
+    <section id="view-webhooks" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Live Webhook Receiver (<code class="text-emerald-400">POST /webhooks/payments</code>)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">HMAC-SHA256 verified, idempotent by <code>X-Event-Id</code>, resilient to out-of-order delivery.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="loadWebhooks()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200">Refresh</button>
+          <button onclick="resetWebhooks()" class="px-3 py-1.5 rounded-lg text-xs bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700/50">Reset Webhook State</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Unique Events Accepted</div>
+          <div class="text-2xl font-bold text-emerald-400 mt-1 tabular-nums" id="wh-total">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Forged / Rejected (401)</div>
+          <div class="text-2xl font-bold text-rose-400 mt-1 tabular-nums" id="wh-rejected">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Live Duplicate Captures</div>
+          <div class="text-2xl font-bold text-amber-400 mt-1 tabular-nums" id="wh-dups">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Live Failed Refunds</div>
+          <div class="text-2xl font-bold text-amber-400 mt-1 tabular-nums" id="wh-failed-ref">0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <h3 class="text-xs font-semibold text-slate-400 uppercase mb-3">Live Alerts from Webhook Stream</h3>
+          <div id="wh-alerts" class="space-y-2 text-xs text-slate-300"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <h3 class="text-xs font-semibold text-slate-400 uppercase mb-3">Recent Accepted Webhook Events</h3>
+          <div id="wh-recent" class="space-y-1.5 text-xs font-mono text-slate-300 max-h-72 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: UPLOAD NEW MONTH -->
+    <section id="view-upload" class="hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-3xl">
+        <h2 class="text-base font-semibold text-white">Reconcile a New Month's Files</h2>
+        <p class="text-xs text-slate-400 mt-1 mb-5">Upload the 9 CSV files for any month. The engine automatically detects the date window, normalizes timezones &amp; paise/rupees, and generates a new tie-out and <code>exceptions.csv</code>.</p>
+        <form id="upload-form" onsubmit="submitUpload(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Run Label</label>
+            <input name="run_label" type="text" value="December 2026 Batch" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div><label class="block text-slate-400 mb-1">store_orders.csv</label><input type="file" name="store_orders" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">razorpay_payments.csv</label><input type="file" name="razorpay_payments" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">cashfree_payments.csv</label><input type="file" name="cashfree_payments" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">razorpay_settlements.csv</label><input type="file" name="razorpay_settlements" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">cashfree_settlements.csv</label><input type="file" name="cashfree_settlements" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">refunds.csv</label><input type="file" name="refunds" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">chargebacks.csv</label><input type="file" name="chargebacks" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">cod_remittances.csv</label><input type="file" name="cod_remittances" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div><label class="block text-slate-400 mb-1">bank_statement.csv</label><input type="file" name="bank_statement" accept=".csv" required class="w-full text-slate-300" /></div>
+          </div>
+          <div class="pt-2 flex items-center gap-3">
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Run Reconciliation</button>
+            <span id="upload-status" class="text-xs text-slate-400"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentData = null;
+
+    function fmtINR(v) {
+      const n = Number(v || 0);
+      return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function switchTab(name) {
+      ['overview', 'webhooks', 'upload'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = t === name
+          ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      if (name === 'webhooks') loadWebhooks();
+    }
+
+    async function loadLatest() {
+      const res = await fetch('/api/reconcile/latest');
+      currentData = await res.json();
+      renderOverview();
+    }
+
+    async function rerunBuiltin() {
+      await fetch('/api/reconcile/run', { method: 'POST' });
+      await loadLatest();
+    }
+
+    function renderOverview() {
+      const { run_label, summary, tie_out, exceptions } = currentData;
+      document.getElementById('run-meta').textContent =
+        `${run_label} • Window: ${summary.order_window} • As of: ${summary.as_of_date}`;
+
+      document.getElementById('kpi-expected').textContent = fmtINR(tie_out.expected_net_realizable);
+      document.getElementById('kpi-orders').textContent = `${summary.total_orders.toLocaleString()} orders (${summary.prepaid_orders} prepaid, ${summary.cod_orders} COD, ${summary.replacement_orders} ₹0 repl.)`;
+
+      document.getElementById('kpi-received').textContent = fmtINR(tie_out.total_bank_received);
+      document.getElementById('kpi-received-sub').textContent = `GW ${fmtINR(tie_out.bank_gateway_received)} + COD ${fmtINR(tie_out.bank_cod_received)}`;
+
+      document.getElementById('kpi-transit').textContent = fmtINR(tie_out.in_transit_cod);
+      document.getElementById('kpi-transit-sub').textContent = `${summary.cod_in_transit_count} COD orders delivered ≤10 days`;
+
+      document.getElementById('kpi-exceptions').textContent = fmtINR(tie_out.explained_exceptions_net);
+      document.getElementById('kpi-exceptions-sub').textContent = `${exceptions.length} flagged exceptions (net impact)`;
+
+      const varNum = Number(tie_out.unexplained_variance);
+      const varEl = document.getElementById('kpi-variance');
+      const badgeEl = document.getElementById('kpi-variance-badge');
+      varEl.textContent = fmtINR(varNum);
+      if (Math.abs(varNum) < 0.01) {
+        varEl.className = 'text-xl font-bold mt-1 tabular-nums text-emerald-400';
+        badgeEl.innerHTML = '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">TIED TO THE RUPEE</span>';
+      } else {
+        varEl.className = 'text-xl font-bold mt-1 tabular-nums text-rose-400';
+        badgeEl.textContent = 'Unreconciled difference';
+      }
+
+      const b = tie_out.breakdown;
+      const rows = [
+        ['Expected Gross Orders (Prepaid + COD)', fmtINR(tie_out.expected_gross_total), 'text-white font-medium'],
+        ['Less: Gateway Fees & GST', '-' + fmtINR(tie_out.less_gateway_fees_and_tax), 'text-slate-400'],
+        ['Less: Net Order Refunds (excl. duplicate-charge reversals)', '-' + fmtINR(tie_out.less_settled_refunds), 'text-slate-400'],
+        ['Less: Settled Chargebacks (Open/Lost)', '-' + fmtINR(tie_out.less_settled_chargebacks), 'text-slate-400'],
+        ['= Expected Net Realizable', fmtINR(tie_out.expected_net_realizable), 'text-white font-semibold bg-slate-800/40'],
+        ['Actual Bank Credits (Gateway NEFT + COD IMPS)', fmtINR(tie_out.total_bank_received), 'text-emerald-400'],
+        ['+ COD In Transit (Delivered ≤ 10 days)', fmtINR(tie_out.in_transit_cod), 'text-sky-400'],
+        ['+ Explained Exceptions (Net Impact)', fmtINR(tie_out.explained_exceptions_net), 'text-amber-400'],
+        ['Unexplained Variance', fmtINR(tie_out.unexplained_variance), 'text-emerald-400 font-bold bg-emerald-950/30'],
+      ];
+      document.getElementById('tieout-body').innerHTML = rows.map(([label, val, cls]) =>
+        `<tr class="${cls}"><td class="py-2 px-2">${label}</td><td class="py-2 px-2 text-right tabular-nums">${val}</td></tr>`
+      ).join('');
+
+      document.getElementById('hygiene-box').innerHTML = `
+        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+          <div class="font-semibold text-emerald-400">${summary.utc_boundary_orders_resolved} UTC-Boundary Orders Resolved</div>
+          <div class="text-slate-400 mt-0.5">Nov 1 00:00–05:29 IST orders missing from Razorpay UTC export were verified via Razorpay settlements (no false positives).</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+          <div class="font-semibold text-sky-400">${summary.next_month_boundary_payments_excluded} Next-Month Boundary Payments Excluded</div>
+          <div class="text-slate-400 mt-0.5">Dec 1 00:00–05:29 IST payments in Razorpay UTC export excluded from November orphan checks.</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+          <div class="font-semibold text-slate-200">4 Refunded Duplicate Charges Netted</div>
+          <div class="text-slate-400 mt-0.5">${fmtINR(tie_out.duplicate_refunds_netted)} in duplicate-charge refunds excluded from duplicate exceptions.</div>
+        </div>
+      `;
+
+      const counts = {};
+      exceptions.forEach(e => {
+        if (!counts[e.issue_type]) counts[e.issue_type] = { count: 0, amt: 0 };
+        counts[e.issue_type].count += 1;
+        counts[e.issue_type].amt += Number(e.amount);
+      });
+      const types = Object.keys(counts).sort((a, b) => counts[b].amt - counts[a].amt);
+      document.getElementById('type-summary').innerHTML = types.map(t =>
+        `<div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+          <span class="text-slate-300 font-mono">${t} (${counts[t].count})</span>
+          <span class="text-amber-300 tabular-nums">${fmtINR(counts[t].amt)}</span>
+        </div>`
+      ).join('');
+
+      const sel = document.getElementById('filter-type');
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">All Issue Types</option>' + types.map(t => `<option value="${t}">${t}</option>`).join('');
+      sel.value = cur;
+
+      renderExceptions();
+    }
+
+    function renderExceptions() {
+      const q = document.getElementById('filter-q').value.toLowerCase();
+      const t = document.getElementById('filter-type').value;
+      const s = document.getElementById('filter-sev').value;
+
+      const filtered = currentData.exceptions.filter(e => {
+        if (t && e.issue_type !== t) return false;
+        if (s && e.severity !== s) return false;
+        if (q && !(e.order_id.toLowerCase().includes(q) || e.payment_id.toLowerCase().includes(q) || e.explanation.toLowerCase().includes(q) || e.issue_type.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      document.getElementById('ex-count-label').textContent = `Showing ${filtered.length} of ${currentData.exceptions.length} exceptions`;
+      const sevColors = {
+        CRITICAL: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        HIGH: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        MEDIUM: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+      };
+      document.getElementById('ex-tbody').innerHTML = filtered.map(e => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${sevColors[e.severity] || ''}">${e.severity}</span></td>
+          <td class="py-2.5 px-3 font-mono text-slate-200">${e.issue_type}</td>
+          <td class="py-2.5 px-3 font-mono text-emerald-300">${e.order_id || '—'}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-300">${e.payment_id || '—'}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-white tabular-nums">${fmtINR(e.amount)}</td>
+          <td class="py-2.5 px-3 text-slate-300">${e.explanation}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadWebhooks() {
+      const res = await fetch('/api/webhooks/stats');
+      const d = await res.json();
+      document.getElementById('wh-total').textContent = d.total_unique_events;
+      document.getElementById('wh-rejected').textContent = d.rejected_forged_count;
+      document.getElementById('wh-dups').textContent = d.live_duplicate_captures.length;
+      document.getElementById('wh-failed-ref').textContent = d.live_failed_refunds.length;
+
+      const alerts = [];
+      d.recent_rejections.forEach(r => alerts.push(`<div class="p-2 rounded bg-rose-950/40 border border-rose-800/60 text-rose-200">🚫 Rejected forged webhook <code>${r.event_id}</code> (${r.reason})</div>`));
+      d.live_duplicate_captures.forEach(x => alerts.push(`<div class="p-2 rounded bg-amber-950/40 border border-amber-800/60 text-amber-200">⚠️ Order <code>${x.order_id}</code> has ${x.capture_count} live captures (${fmtINR(x.total_captured)})</div>`));
+      d.live_failed_refunds.forEach(x => alerts.push(`<div class="p-2 rounded bg-amber-950/40 border border-amber-800/60 text-amber-200">⚠️ Failed refund <code>${x.refund_id}</code> for order <code>${x.order_id}</code> (${fmtINR(x.amount)})</div>`));
+      document.getElementById('wh-alerts').innerHTML = alerts.length ? alerts.join('') : '<div class="text-slate-500">No webhook alerts yet. Run webhook_emitter.py to stream events.</div>';
+
+      document.getElementById('wh-recent').innerHTML = d.recent_events.map(e =>
+        `<div class="p-1.5 rounded bg-slate-950 border border-slate-800 flex justify-between">
+          <span><span class="text-emerald-400">${e.event_type}</span> • ${e.order_id} • ${e.payment_id}</span>
+          <span class="text-slate-400">${fmtINR(e.amount)}</span>
+        </div>`
+      ).join('') || '<div class="text-slate-500">No events received yet.</div>';
+    }
+
+    async function resetWebhooks() {
+      await fetch('/api/webhooks/reset', { method: 'POST' });
+      loadWebhooks();
+    }
+
+    async function submitUpload(ev) {
+      ev.preventDefault();
+      const status = document.getElementById('upload-status');
+      status.textContent = 'Running reconciliation...';
+      const fd = new FormData(ev.target);
+      const res = await fetch('/api/reconcile/upload', { method: 'POST', body: fd });
+      if (res.ok) {
+        currentData = await res.json();
+        status.textContent = 'Done! Switching to Reconciliation view...';
+        renderOverview();
+        switchTab('overview');
+      } else {
+        status.textContent = 'Error: ' + (await res.text());
+      }
+    }
+
+    loadLatest();
+  </script>
+</body>
+</html>
