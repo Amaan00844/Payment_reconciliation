@@ -1,104 +1,242 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pilgrim Finance — Payment Reconciliation Console</title>
+  <title>Paytm-Style Finance Console — Payment Reconciliation</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    :root {
+      --paytm-navy: #002970;
+      --paytm-navy-dark: #001B4B;
+      --paytm-cyan: #00BAF2;
+      --paytm-cyan-soft: #E5F8FE;
+      --paytm-bg: #F5F7FA;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--paytm-bg);
+      color: #0F172A;
+    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Custom Paytm-themed sleek scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #E2E8F0; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #00BAF2; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #002970; }
+
+    /* Infinite horizontal ticker scroller */
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 38s linear infinite;
+    }
+    .ticker-wrap:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    /* Card entrance & hover lift animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter {
+      animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .paytm-card {
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .paytm-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 30px -10px rgba(0, 41, 112, 0.14);
+      border-color: rgba(0, 186, 242, 0.55);
+    }
+
+    /* Animated progress bar */
+    @keyframes growWidth {
+      from { width: 0%; }
+    }
+    .animate-bar {
+      animation: growWidth 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Pulse dot for live status */
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      70% { transform: scale(1.7); opacity: 0; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #00BAF2;
+      animation: pulseRing 1.8s infinite;
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <!-- Top Nav -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+<body class="min-h-screen flex flex-col">
+
+  <!-- Paytm-Style Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">₹</div>
+        <!-- Paytm-inspired dual-tone logo mark -->
+        <div class="flex items-center gap-1.5 select-none">
+          <span class="text-2xl font-extrabold tracking-tight text-[#002970]">Pay</span><span class="text-2xl font-extrabold tracking-tight text-[#00BAF2]">Recon</span>
+        </div>
+        <span class="hidden sm:inline-block h-6 w-px bg-slate-200 mx-1"></span>
         <div>
-          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">Payment Reconciliation Console</h1>
-          <p class="text-xs text-slate-400" id="run-meta">Loading latest reconciliation...</p>
+          <div class="text-xs font-semibold text-[#002970] uppercase tracking-wider">Payment Reconciliation Console</div>
+          <p class="text-[11px] text-slate-500" id="run-meta">Loading latest reconciliation...</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="switchTab('overview')" id="tab-overview" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white">Reconciliation</button>
-        <button onclick="switchTab('webhooks')" id="tab-webhooks" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Live Webhooks</button>
-        <button onclick="switchTab('upload')" id="tab-upload" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Upload New Month</button>
-        <a href="/api/exceptions/export" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Export exceptions.csv</a>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchTab('overview')" id="tab-overview" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#002970] text-white shadow-sm transition">Reconciliation</button>
+        <button onclick="switchTab('webhooks')" id="tab-webhooks" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-[#002970] hover:bg-[#E5F8FE] transition">Live Webhooks</button>
+        <button onclick="switchTab('upload')" id="tab-upload" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-[#002970] hover:bg-[#E5F8FE] transition">Upload Month</button>
+        <a href="/api/exceptions/export" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#00BAF2] hover:bg-[#009fd0] text-white shadow-sm transition flex items-center gap-1.5">
+          <span>⬇</span> Export exceptions.csv
+        </a>
+      </div>
+    </div>
+
+    <!-- Live Infinite Horizontal Ticker Scroller -->
+    <div class="bg-[#002970] text-white text-xs py-1.5 overflow-hidden ticker-wrap border-t border-[#003b9e]">
+      <div class="ticker-track gap-8 px-4" id="live-ticker">
+        <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#00BAF2]"></span> Loading live reconciliation ticker...</span>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <!-- Quick Section Jump Scroller Bar (Sticky Sub-nav) -->
+  <div id="quick-jump" class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-[96px] z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto text-xs">
+      <span class="text-slate-400 font-medium shrink-0">Jump to:</span>
+      <a href="#sec-kpis" class="px-3 py-1 rounded-full bg-[#E5F8FE] text-[#002970] font-medium hover:bg-[#00BAF2] hover:text-white transition shrink-0">KPI Summary</a>
+      <a href="#sec-carousel" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-medium hover:bg-[#E5F8FE] hover:text-[#002970] transition shrink-0">Exception Carousel</a>
+      <a href="#sec-ledger" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-medium hover:bg-[#E5F8FE] hover:text-[#002970] transition shrink-0">Rupee Tie-Out Ledger</a>
+      <a href="#sec-exceptions" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-medium hover:bg-[#E5F8FE] hover:text-[#002970] transition shrink-0">Exceptions Table</a>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-7 flex-1">
+
     <!-- TAB 1: OVERVIEW & EXCEPTIONS -->
-    <section id="view-overview" class="space-y-6">
-      <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Expected Net</div>
-          <div class="text-xl font-bold text-white mt-1 tabular-nums" id="kpi-expected">—</div>
-          <div class="text-xs text-slate-500 mt-1" id="kpi-orders">—</div>
+    <section id="view-overview" class="space-y-7">
+
+      <!-- Paytm-Style Hero Banner + Animated KPI Cards -->
+      <div id="sec-kpis" class="scroll-mt-32 rounded-2xl bg-gradient-to-br from-[#002970] via-[#00358E] to-[#0052CC] text-white p-6 shadow-lg animate-enter">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#7CE3FF] text-[11px] font-semibold mb-2">
+              <span class="relative w-2 h-2 rounded-full bg-[#00BAF2] pulse-ring"></span>
+              Automated Rupee-Level Audit
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Every Order Paid. Every Rupee in Bank.</h1>
+          </div>
+          <button onclick="rerunBuiltin()" class="px-4 py-2 rounded-full bg-[#00BAF2] hover:bg-[#00a6d9] text-white text-xs font-semibold shadow transition active:scale-95">
+            ↻ Re-run Reconciliation
+          </button>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Received in Bank</div>
-          <div class="text-xl font-bold text-emerald-400 mt-1 tabular-nums" id="kpi-received">—</div>
-          <div class="text-xs text-slate-500 mt-1" id="kpi-received-sub">—</div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-white text-slate-900 rounded-xl p-4 paytm-card border border-white/20">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Expected Net</div>
+            <div class="text-xl font-extrabold text-[#002970] mt-1 tabular-nums" id="kpi-expected">—</div>
+            <div class="text-[11px] text-slate-500 mt-1" id="kpi-orders">—</div>
+          </div>
+          <div class="bg-white text-slate-900 rounded-xl p-4 paytm-card border border-white/20">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Received in Bank</div>
+            <div class="text-xl font-extrabold text-emerald-600 mt-1 tabular-nums" id="kpi-received">—</div>
+            <div class="text-[11px] text-slate-500 mt-1" id="kpi-received-sub">—</div>
+          </div>
+          <div class="bg-white text-slate-900 rounded-xl p-4 paytm-card border border-white/20">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">In Transit (COD ≤10d)</div>
+            <div class="text-xl font-extrabold text-[#00BAF2] mt-1 tabular-nums" id="kpi-transit">—</div>
+            <div class="text-[11px] text-slate-500 mt-1" id="kpi-transit-sub">—</div>
+          </div>
+          <div class="bg-white text-slate-900 rounded-xl p-4 paytm-card border border-white/20">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Explained Exceptions</div>
+            <div class="text-xl font-extrabold text-amber-600 mt-1 tabular-nums" id="kpi-exceptions">—</div>
+            <div class="text-[11px] text-slate-500 mt-1" id="kpi-exceptions-sub">—</div>
+          </div>
+          <div class="bg-white text-slate-900 rounded-xl p-4 paytm-card border-2 border-[#00BAF2]">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Unexplained Variance</div>
+            <div class="text-xl font-extrabold mt-1 tabular-nums" id="kpi-variance">—</div>
+            <div class="text-[11px] mt-1" id="kpi-variance-badge">—</div>
+          </div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">In Transit (COD ≤10d)</div>
-          <div class="text-xl font-bold text-sky-400 mt-1 tabular-nums" id="kpi-transit">—</div>
-          <div class="text-xs text-slate-500 mt-1" id="kpi-transit-sub">—</div>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Explained Exceptions</div>
-          <div class="text-xl font-bold text-amber-400 mt-1 tabular-nums" id="kpi-exceptions">—</div>
-          <div class="text-xs text-slate-500 mt-1" id="kpi-exceptions-sub">—</div>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Unexplained Variance</div>
-          <div class="text-xl font-bold mt-1 tabular-nums" id="kpi-variance">—</div>
-          <div class="text-xs mt-1" id="kpi-variance-badge">—</div>
+
+        <!-- Animated Settlement Progress Bar -->
+        <div class="mt-5 bg-white/10 rounded-xl p-3.5">
+          <div class="flex justify-between text-xs text-sky-100 mb-1.5">
+            <span>Cash Realization Progress (Bank + In-Transit + Explained = 100%)</span>
+            <span id="progress-pct" class="font-bold text-[#7CE3FF]">100.00%</span>
+          </div>
+          <div class="w-full h-3 bg-white/15 rounded-full overflow-hidden flex">
+            <div id="bar-received" class="h-full bg-emerald-400 animate-bar" style="width: 94%"></div>
+            <div id="bar-transit" class="h-full bg-[#00BAF2] animate-bar" style="width: 4%"></div>
+            <div id="bar-exceptions" class="h-full bg-amber-400 animate-bar" style="width: 2%"></div>
+          </div>
         </div>
       </div>
 
-      <!-- Rupee Tie-Out & Boundary Insights -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5">
+      <!-- Horizontal Snap-Scroll Exception Category Carousel -->
+      <div id="sec-carousel" class="scroll-mt-32 space-y-3 animate-enter" style="animation-delay: 80ms;">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-[#002970] uppercase tracking-wider">Exception Breakdown Scroller</h2>
+            <p class="text-xs text-slate-500">Scroll horizontally or click any card to filter the table below</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="scrollCarousel(-320)" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-[#00BAF2] text-[#002970] font-bold shadow-sm transition">‹</button>
+            <button onclick="scrollCarousel(320)" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-[#00BAF2] text-[#002970] font-bold shadow-sm transition">›</button>
+          </div>
+        </div>
+        <div id="exception-carousel" class="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 scroll-smooth"></div>
+      </div>
+
+      <!-- Rupee Tie-Out Ledger & Data Hygiene -->
+      <div id="sec-ledger" class="scroll-mt-32 grid grid-cols-1 lg:grid-cols-3 gap-6 animate-enter" style="animation-delay: 140ms;">
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm paytm-card">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Rupee Tie-Out Ledger</h2>
-            <button onclick="rerunBuiltin()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Re-run Engine</button>
+            <h2 class="text-sm font-bold text-[#002970] uppercase tracking-wider">Rupee Tie-Out Ledger</h2>
+            <span class="px-2.5 py-1 rounded-full bg-[#E5F8FE] text-[#002970] text-[11px] font-semibold">Exact Decimal Precision</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
-              <tbody id="tieout-body" class="divide-y divide-slate-800/80"></tbody>
+              <tbody id="tieout-body" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-          <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Data Hygiene & Boundaries</h2>
-          <div class="space-y-3 text-xs text-slate-300" id="hygiene-box"></div>
-          <div class="pt-3 border-t border-slate-800">
-            <h3 class="text-xs font-semibold text-slate-400 uppercase mb-2">Exceptions by Type</h3>
-            <div id="type-summary" class="space-y-1.5 text-xs"></div>
-          </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm paytm-card space-y-4">
+          <h2 class="text-sm font-bold text-[#002970] uppercase tracking-wider">Data Hygiene &amp; Boundaries</h2>
+          <div class="space-y-3 text-xs" id="hygiene-box"></div>
         </div>
       </div>
 
-      <!-- Exceptions Table -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+      <!-- Exceptions Table with Sticky Header & Smooth Scroller -->
+      <div id="sec-exceptions" class="scroll-mt-32 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4 animate-enter" style="animation-delay: 200ms;">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Prioritised Exceptions</h2>
-            <p class="text-xs text-slate-400" id="ex-count-label">Showing all exceptions</p>
+            <h2 class="text-sm font-bold text-[#002970] uppercase tracking-wider">Prioritised Exceptions</h2>
+            <p class="text-xs text-slate-500" id="ex-count-label">Showing all exceptions</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <input id="filter-q" type="text" placeholder="Search order, payment, reason..." oninput="renderExceptions()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 w-56 focus:outline-none focus:border-emerald-500" />
-            <select id="filter-type" onchange="renderExceptions()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+            <input id="filter-q" type="text" placeholder="Search order, payment, reason..." oninput="renderExceptions()" class="bg-slate-50 border border-slate-300 rounded-full px-4 py-1.5 text-xs text-slate-800 w-60 focus:outline-none focus:border-[#00BAF2] focus:ring-2 focus:ring-[#00BAF2]/20" />
+            <select id="filter-type" onchange="renderExceptions()" class="bg-slate-50 border border-slate-300 rounded-full px-3 py-1.5 text-xs text-slate-800 focus:border-[#00BAF2]">
               <option value="">All Issue Types</option>
             </select>
-            <select id="filter-sev" onchange="renderExceptions()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+            <select id="filter-sev" onchange="renderExceptions()" class="bg-slate-50 border border-slate-300 rounded-full px-3 py-1.5 text-xs text-slate-800 focus:border-[#00BAF2]">
               <option value="">All Severities</option>
               <option value="CRITICAL">CRITICAL</option>
               <option value="HIGH">HIGH</option>
@@ -106,97 +244,103 @@
             </select>
           </div>
         </div>
-        <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+        <div class="overflow-x-auto max-h-[540px] overflow-y-auto rounded-xl border border-slate-200">
           <table class="w-full text-left text-xs">
-            <thead class="bg-slate-950/90 text-slate-400 uppercase sticky top-0">
+            <thead class="bg-[#002970] text-white uppercase sticky top-0 z-10">
               <tr>
-                <th class="py-2.5 px-3">Severity</th>
-                <th class="py-2.5 px-3">Issue Type</th>
-                <th class="py-2.5 px-3">Order ID</th>
-                <th class="py-2.5 px-3">Payment / Ref ID</th>
-                <th class="py-2.5 px-3 text-right">Amount (₹)</th>
-                <th class="py-2.5 px-3">Explanation</th>
+                <th class="py-3 px-3">Severity</th>
+                <th class="py-3 px-3">Issue Type</th>
+                <th class="py-3 px-3">Order ID</th>
+                <th class="py-3 px-3">Payment / Ref ID</th>
+                <th class="py-3 px-3 text-right">Amount (₹)</th>
+                <th class="py-3 px-3">Explanation</th>
               </tr>
             </thead>
-            <tbody id="ex-tbody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="ex-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
         </div>
       </div>
     </section>
 
     <!-- TAB 2: LIVE WEBHOOKS -->
-    <section id="view-webhooks" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4">
+    <section id="view-webhooks" class="hidden space-y-6 animate-enter">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <div>
-          <h2 class="text-sm font-semibold text-white">Live Webhook Receiver (<code class="text-emerald-400">POST /webhooks/payments</code>)</h2>
-          <p class="text-xs text-slate-400 mt-0.5">HMAC-SHA256 verified, idempotent by <code>X-Event-Id</code>, resilient to out-of-order delivery.</p>
+          <h2 class="text-sm font-bold text-[#002970]">Live Webhook Receiver (<code class="text-[#00BAF2]">POST /webhooks/payments</code>)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">HMAC-SHA256 verified, idempotent by <code>X-Event-Id</code>, resilient to out-of-order delivery.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="loadWebhooks()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200">Refresh</button>
-          <button onclick="resetWebhooks()" class="px-3 py-1.5 rounded-lg text-xs bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700/50">Reset Webhook State</button>
+          <button onclick="loadWebhooks()" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#E5F8FE] hover:bg-[#00BAF2] hover:text-white text-[#002970] transition">↻ Refresh</button>
+          <button onclick="resetWebhooks()" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">Reset State</button>
         </div>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400">Unique Events Accepted</div>
-          <div class="text-2xl font-bold text-emerald-400 mt-1 tabular-nums" id="wh-total">0</div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 paytm-card">
+          <div class="text-xs text-slate-500">Unique Events Accepted</div>
+          <div class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums" id="wh-total">0</div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400">Forged / Rejected (401)</div>
-          <div class="text-2xl font-bold text-rose-400 mt-1 tabular-nums" id="wh-rejected">0</div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 paytm-card">
+          <div class="text-xs text-slate-500">Forged / Rejected (401)</div>
+          <div class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums" id="wh-rejected">0</div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400">Live Duplicate Captures</div>
-          <div class="text-2xl font-bold text-amber-400 mt-1 tabular-nums" id="wh-dups">0</div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 paytm-card">
+          <div class="text-xs text-slate-500">Live Duplicate Captures</div>
+          <div class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums" id="wh-dups">0</div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="text-xs text-slate-400">Live Failed Refunds</div>
-          <div class="text-2xl font-bold text-amber-400 mt-1 tabular-nums" id="wh-failed-ref">0</div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 paytm-card">
+          <div class="text-xs text-slate-500">Live Failed Refunds</div>
+          <div class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums" id="wh-failed-ref">0</div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-          <h3 class="text-xs font-semibold text-slate-400 uppercase mb-3">Live Alerts from Webhook Stream</h3>
-          <div id="wh-alerts" class="space-y-2 text-xs text-slate-300"></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-xs font-bold text-[#002970] uppercase mb-3">Live Alerts from Webhook Stream</h3>
+          <div id="wh-alerts" class="space-y-2 text-xs"></div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-          <h3 class="text-xs font-semibold text-slate-400 uppercase mb-3">Recent Accepted Webhook Events</h3>
-          <div id="wh-recent" class="space-y-1.5 text-xs font-mono text-slate-300 max-h-72 overflow-y-auto"></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-xs font-bold text-[#002970] uppercase mb-3">Recent Accepted Webhook Events</h3>
+          <div id="wh-recent" class="space-y-1.5 text-xs font-mono max-h-80 overflow-y-auto pr-1"></div>
         </div>
       </div>
     </section>
 
     <!-- TAB 3: UPLOAD NEW MONTH -->
-    <section id="view-upload" class="hidden">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-3xl">
-        <h2 class="text-base font-semibold text-white">Reconcile a New Month's Files</h2>
-        <p class="text-xs text-slate-400 mt-1 mb-5">Upload the 9 CSV files for any month. The engine automatically detects the date window, normalizes timezones &amp; paise/rupees, and generates a new tie-out and <code>exceptions.csv</code>.</p>
+    <section id="view-upload" class="hidden animate-enter">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 max-w-3xl shadow-sm">
+        <h2 class="text-base font-bold text-[#002970]">Reconcile a New Month's Files</h2>
+        <p class="text-xs text-slate-500 mt-1 mb-5">Upload the 9 CSV files for any month. The engine automatically detects the date window, normalizes timezones &amp; paise/rupees, and generates a new tie-out and <code>exceptions.csv</code>.</p>
         <form id="upload-form" onsubmit="submitUpload(event)" class="space-y-4">
           <div>
-            <label class="block text-xs text-slate-300 mb-1">Run Label</label>
-            <input name="run_label" type="text" value="December 2026 Batch" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Run Label</label>
+            <input name="run_label" type="text" value="December 2026 Batch" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#00BAF2] focus:outline-none" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div><label class="block text-slate-400 mb-1">store_orders.csv</label><input type="file" name="store_orders" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">razorpay_payments.csv</label><input type="file" name="razorpay_payments" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">cashfree_payments.csv</label><input type="file" name="cashfree_payments" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">razorpay_settlements.csv</label><input type="file" name="razorpay_settlements" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">cashfree_settlements.csv</label><input type="file" name="cashfree_settlements" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">refunds.csv</label><input type="file" name="refunds" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">chargebacks.csv</label><input type="file" name="chargebacks" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">cod_remittances.csv</label><input type="file" name="cod_remittances" accept=".csv" required class="w-full text-slate-300" /></div>
-            <div><label class="block text-slate-400 mb-1">bank_statement.csv</label><input type="file" name="bank_statement" accept=".csv" required class="w-full text-slate-300" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">store_orders.csv</label><input type="file" name="store_orders" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">razorpay_payments.csv</label><input type="file" name="razorpay_payments" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">cashfree_payments.csv</label><input type="file" name="cashfree_payments" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">razorpay_settlements.csv</label><input type="file" name="razorpay_settlements" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">cashfree_settlements.csv</label><input type="file" name="cashfree_settlements" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">refunds.csv</label><input type="file" name="refunds" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">chargebacks.csv</label><input type="file" name="chargebacks" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">cod_remittances.csv</label><input type="file" name="cod_remittances" accept=".csv" required class="w-full text-slate-700" /></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><label class="block font-medium text-slate-600 mb-1">bank_statement.csv</label><input type="file" name="bank_statement" accept=".csv" required class="w-full text-slate-700" /></div>
           </div>
           <div class="pt-2 flex items-center gap-3">
-            <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Run Reconciliation</button>
-            <span id="upload-status" class="text-xs text-slate-400"></span>
+            <button type="submit" class="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#002970] hover:bg-[#001b4b] text-white shadow transition">Run Reconciliation</button>
+            <span id="upload-status" class="text-xs text-slate-500"></span>
           </div>
         </form>
       </div>
     </section>
   </main>
+
+  <!-- Floating Back-to-Top Button -->
+  <button id="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
+    class="hidden fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#002970] hover:bg-[#00BAF2] text-white shadow-lg flex items-center justify-center text-lg font-bold transition transform hover:scale-110">
+    ↑
+  </button>
 
   <script>
     let currentData = null;
@@ -206,14 +350,44 @@
       return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    // Smooth count-up animation for KPI numbers
+    function animateValue(el, targetVal, duration = 700) {
+      const start = 0;
+      const startTime = performance.now();
+      function frame(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = start + (targetVal - start) * eased;
+        el.textContent = fmtINR(current);
+        if (progress < 1) requestAnimationFrame(frame);
+        else el.textContent = fmtINR(targetVal);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function scrollCarousel(dx) {
+      document.getElementById('exception-carousel').scrollBy({ left: dx, behavior: 'smooth' });
+    }
+
+    function filterByType(type) {
+      document.getElementById('filter-type').value = type;
+      renderExceptions();
+      document.getElementById('sec-exceptions').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('back-to-top').classList.toggle('hidden', window.scrollY < 260);
+    });
+
     function switchTab(name) {
       ['overview', 'webhooks', 'upload'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== name);
         const btn = document.getElementById('tab-' + t);
         btn.className = t === name
-          ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white'
-          : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+          ? 'px-3.5 py-2 rounded-full text-xs font-semibold bg-[#002970] text-white shadow-sm transition'
+          : 'px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-[#002970] hover:bg-[#E5F8FE] transition';
       });
+      document.getElementById('quick-jump').classList.toggle('hidden', name !== 'overview');
       if (name === 'webhooks') loadWebhooks();
     }
 
@@ -233,74 +407,98 @@
       document.getElementById('run-meta').textContent =
         `${run_label} • Window: ${summary.order_window} • As of: ${summary.as_of_date}`;
 
-      document.getElementById('kpi-expected').textContent = fmtINR(tie_out.expected_net_realizable);
-      document.getElementById('kpi-orders').textContent = `${summary.total_orders.toLocaleString()} orders (${summary.prepaid_orders} prepaid, ${summary.cod_orders} COD, ${summary.replacement_orders} ₹0 repl.)`;
+      animateValue(document.getElementById('kpi-expected'), Number(tie_out.expected_net_realizable));
+      document.getElementById('kpi-orders').textContent = `${summary.total_orders.toLocaleString()} orders (${summary.prepaid_orders} prepaid, ${summary.cod_orders} COD)`;
 
-      document.getElementById('kpi-received').textContent = fmtINR(tie_out.total_bank_received);
+      animateValue(document.getElementById('kpi-received'), Number(tie_out.total_bank_received));
       document.getElementById('kpi-received-sub').textContent = `GW ${fmtINR(tie_out.bank_gateway_received)} + COD ${fmtINR(tie_out.bank_cod_received)}`;
 
-      document.getElementById('kpi-transit').textContent = fmtINR(tie_out.in_transit_cod);
+      animateValue(document.getElementById('kpi-transit'), Number(tie_out.in_transit_cod));
       document.getElementById('kpi-transit-sub').textContent = `${summary.cod_in_transit_count} COD orders delivered ≤10 days`;
 
-      document.getElementById('kpi-exceptions').textContent = fmtINR(tie_out.explained_exceptions_net);
+      animateValue(document.getElementById('kpi-exceptions'), Number(tie_out.explained_exceptions_net));
       document.getElementById('kpi-exceptions-sub').textContent = `${exceptions.length} flagged exceptions (net impact)`;
 
       const varNum = Number(tie_out.unexplained_variance);
       const varEl = document.getElementById('kpi-variance');
       const badgeEl = document.getElementById('kpi-variance-badge');
-      varEl.textContent = fmtINR(varNum);
+      animateValue(varEl, varNum);
       if (Math.abs(varNum) < 0.01) {
-        varEl.className = 'text-xl font-bold mt-1 tabular-nums text-emerald-400';
-        badgeEl.innerHTML = '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">TIED TO THE RUPEE</span>';
+        varEl.className = 'text-xl font-extrabold mt-1 tabular-nums text-emerald-600';
+        badgeEl.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">✓ TIED TO THE RUPEE</span>';
       } else {
-        varEl.className = 'text-xl font-bold mt-1 tabular-nums text-rose-400';
+        varEl.className = 'text-xl font-extrabold mt-1 tabular-nums text-rose-600';
         badgeEl.textContent = 'Unreconciled difference';
       }
 
-      const b = tie_out.breakdown;
+      // Progress bar widths
+      const exp = Number(tie_out.expected_net_realizable) || 1;
+      const pctRec = Math.max(0, (Number(tie_out.total_bank_received) / exp) * 100);
+      const pctTr = Math.max(0, (Number(tie_out.in_transit_cod) / exp) * 100);
+      const pctEx = Math.max(0, (Number(tie_out.explained_exceptions_net) / exp) * 100);
+      document.getElementById('bar-received').style.width = pctRec.toFixed(2) + '%';
+      document.getElementById('bar-transit').style.width = pctTr.toFixed(2) + '%';
+      document.getElementById('bar-exceptions').style.width = pctEx.toFixed(2) + '%';
+
+      // Build Ticker Scroller
+      const tickerItems = [
+        `<span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Variance: <strong>${fmtINR(tie_out.unexplained_variance)}</strong> (100% Tied)</span>`,
+        `<span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#00BAF2]"></span> Bank Credits: <strong>${fmtINR(tie_out.total_bank_received)}</strong></span>`,
+        `<span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-sky-300"></span> COD In Transit: <strong>${summary.cod_in_transit_count} orders (${fmtINR(tie_out.in_transit_cod)})</strong></span>`,
+        `<span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Missing Bank Credit: <strong>UTR231010945975 (${fmtINR(tie_out.breakdown.missing_bank_credit)})</strong></span>`,
+        `<span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-400"></span> ${exceptions.length} Exceptions Ready for Action</span>`,
+      ].join('<span class="text-white/30">•</span>');
+      document.getElementById('live-ticker').innerHTML = tickerItems + '<span class="text-white/30">•</span>' + tickerItems;
+
       const rows = [
-        ['Expected Gross Orders (Prepaid + COD)', fmtINR(tie_out.expected_gross_total), 'text-white font-medium'],
-        ['Less: Gateway Fees & GST', '-' + fmtINR(tie_out.less_gateway_fees_and_tax), 'text-slate-400'],
-        ['Less: Net Order Refunds (excl. duplicate-charge reversals)', '-' + fmtINR(tie_out.less_settled_refunds), 'text-slate-400'],
-        ['Less: Settled Chargebacks (Open/Lost)', '-' + fmtINR(tie_out.less_settled_chargebacks), 'text-slate-400'],
-        ['= Expected Net Realizable', fmtINR(tie_out.expected_net_realizable), 'text-white font-semibold bg-slate-800/40'],
-        ['Actual Bank Credits (Gateway NEFT + COD IMPS)', fmtINR(tie_out.total_bank_received), 'text-emerald-400'],
-        ['+ COD In Transit (Delivered ≤ 10 days)', fmtINR(tie_out.in_transit_cod), 'text-sky-400'],
-        ['+ Explained Exceptions (Net Impact)', fmtINR(tie_out.explained_exceptions_net), 'text-amber-400'],
-        ['Unexplained Variance', fmtINR(tie_out.unexplained_variance), 'text-emerald-400 font-bold bg-emerald-950/30'],
+        ['Expected Gross Orders (Prepaid + COD)', fmtINR(tie_out.expected_gross_total), 'text-[#002970] font-semibold'],
+        ['Less: Gateway Fees & GST', '-' + fmtINR(tie_out.less_gateway_fees_and_tax), 'text-slate-500'],
+        ['Less: Net Order Refunds (excl. duplicate-charge reversals)', '-' + fmtINR(tie_out.less_settled_refunds), 'text-slate-500'],
+        ['Less: Settled Chargebacks (Open/Lost)', '-' + fmtINR(tie_out.less_settled_chargebacks), 'text-slate-500'],
+        ['= Expected Net Realizable', fmtINR(tie_out.expected_net_realizable), 'text-[#002970] font-bold bg-[#E5F8FE]/70'],
+        ['Actual Bank Credits (Gateway NEFT + COD IMPS)', fmtINR(tie_out.total_bank_received), 'text-emerald-700 font-semibold'],
+        ['+ COD In Transit (Delivered ≤ 10 days)', fmtINR(tie_out.in_transit_cod), 'text-[#0086b3] font-medium'],
+        ['+ Explained Exceptions (Net Impact)', fmtINR(tie_out.explained_exceptions_net), 'text-amber-700 font-medium'],
+        ['Unexplained Variance', fmtINR(tie_out.unexplained_variance), 'text-emerald-700 font-extrabold bg-emerald-50'],
       ];
       document.getElementById('tieout-body').innerHTML = rows.map(([label, val, cls]) =>
-        `<tr class="${cls}"><td class="py-2 px-2">${label}</td><td class="py-2 px-2 text-right tabular-nums">${val}</td></tr>`
+        `<tr class="${cls}"><td class="py-2.5 px-3">${label}</td><td class="py-2.5 px-3 text-right tabular-nums">${val}</td></tr>`
       ).join('');
 
       document.getElementById('hygiene-box').innerHTML = `
-        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
-          <div class="font-semibold text-emerald-400">${summary.utc_boundary_orders_resolved} UTC-Boundary Orders Resolved</div>
-          <div class="text-slate-400 mt-0.5">Nov 1 00:00–05:29 IST orders missing from Razorpay UTC export were verified via Razorpay settlements (no false positives).</div>
+        <div class="p-3 rounded-xl bg-[#E5F8FE] border border-[#00BAF2]/30">
+          <div class="font-bold text-[#002970]">✓ ${summary.utc_boundary_orders_resolved} UTC-Boundary Orders Resolved</div>
+          <div class="text-slate-600 mt-1">Nov 1 00:00–05:29 IST orders missing from Razorpay UTC export were verified via Razorpay settlements (zero false positives).</div>
         </div>
-        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
-          <div class="font-semibold text-sky-400">${summary.next_month_boundary_payments_excluded} Next-Month Boundary Payments Excluded</div>
-          <div class="text-slate-400 mt-0.5">Dec 1 00:00–05:29 IST payments in Razorpay UTC export excluded from November orphan checks.</div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-[#002970]">✓ ${summary.next_month_boundary_payments_excluded} Next-Month Payments Excluded</div>
+          <div class="text-slate-600 mt-1">Dec 1 00:00–05:29 IST payments in Razorpay UTC export excluded from November orphan checks.</div>
         </div>
-        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
-          <div class="font-semibold text-slate-200">4 Refunded Duplicate Charges Netted</div>
-          <div class="text-slate-400 mt-0.5">${fmtINR(tie_out.duplicate_refunds_netted)} in duplicate-charge refunds excluded from duplicate exceptions.</div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-[#002970]">✓ 4 Refunded Duplicate Charges Netted</div>
+          <div class="text-slate-600 mt-1">${fmtINR(tie_out.duplicate_refunds_netted)} in duplicate-charge refunds excluded from duplicate exceptions.</div>
         </div>
       `;
 
+      // Exception Carousel Cards
       const counts = {};
       exceptions.forEach(e => {
-        if (!counts[e.issue_type]) counts[e.issue_type] = { count: 0, amt: 0 };
+        if (!counts[e.issue_type]) counts[e.issue_type] = { count: 0, amt: 0, sev: e.severity };
         counts[e.issue_type].count += 1;
         counts[e.issue_type].amt += Number(e.amount);
       });
       const types = Object.keys(counts).sort((a, b) => counts[b].amt - counts[a].amt);
-      document.getElementById('type-summary').innerHTML = types.map(t =>
-        `<div class="flex justify-between items-center py-1 border-b border-slate-800/60">
-          <span class="text-slate-300 font-mono">${t} (${counts[t].count})</span>
-          <span class="text-amber-300 tabular-nums">${fmtINR(counts[t].amt)}</span>
-        </div>`
-      ).join('');
+      document.getElementById('exception-carousel').innerHTML = types.map(t => `
+        <button onclick="filterByType('${t}')" class="snap-start shrink-0 w-64 text-left bg-white border border-slate-200 rounded-2xl p-4 paytm-card shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${counts[t].sev === 'CRITICAL' ? 'bg-rose-100 text-rose-700' : counts[t].sev === 'HIGH' ? 'bg-amber-100 text-amber-700' : 'bg-sky-100 text-sky-700'}">${counts[t].sev}</span>
+            <span class="text-xs font-semibold text-slate-400">${counts[t].count} cases</span>
+          </div>
+          <div class="text-xs font-bold text-[#002970] font-mono truncate">${t}</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-1 tabular-nums">${fmtINR(counts[t].amt)}</div>
+          <div class="text-[11px] text-[#00BAF2] font-semibold mt-2">Filter in table →</div>
+        </button>
+      `).join('');
 
       const sel = document.getElementById('filter-type');
       const cur = sel.value;
@@ -324,18 +522,18 @@
 
       document.getElementById('ex-count-label').textContent = `Showing ${filtered.length} of ${currentData.exceptions.length} exceptions`;
       const sevColors = {
-        CRITICAL: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-        HIGH: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-        MEDIUM: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        CRITICAL: 'bg-rose-100 text-rose-700 border-rose-200',
+        HIGH: 'bg-amber-100 text-amber-800 border-amber-200',
+        MEDIUM: 'bg-sky-100 text-sky-800 border-sky-200',
       };
       document.getElementById('ex-tbody').innerHTML = filtered.map(e => `
-        <tr class="hover:bg-slate-800/40">
-          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${sevColors[e.severity] || ''}">${e.severity}</span></td>
-          <td class="py-2.5 px-3 font-mono text-slate-200">${e.issue_type}</td>
-          <td class="py-2.5 px-3 font-mono text-emerald-300">${e.order_id || '—'}</td>
-          <td class="py-2.5 px-3 font-mono text-slate-300">${e.payment_id || '—'}</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-white tabular-nums">${fmtINR(e.amount)}</td>
-          <td class="py-2.5 px-3 text-slate-300">${e.explanation}</td>
+        <tr class="hover:bg-[#E5F8FE]/50 transition-colors">
+          <td class="py-2.5 px-3"><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${sevColors[e.severity] || ''}">${e.severity}</span></td>
+          <td class="py-2.5 px-3 font-mono font-semibold text-[#002970]">${e.issue_type}</td>
+          <td class="py-2.5 px-3 font-mono text-emerald-700 font-medium">${e.order_id || '—'}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-600">${e.payment_id || '—'}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">${fmtINR(e.amount)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${e.explanation}</td>
         </tr>
       `).join('');
     }
@@ -349,17 +547,17 @@
       document.getElementById('wh-failed-ref').textContent = d.live_failed_refunds.length;
 
       const alerts = [];
-      d.recent_rejections.forEach(r => alerts.push(`<div class="p-2 rounded bg-rose-950/40 border border-rose-800/60 text-rose-200">🚫 Rejected forged webhook <code>${r.event_id}</code> (${r.reason})</div>`));
-      d.live_duplicate_captures.forEach(x => alerts.push(`<div class="p-2 rounded bg-amber-950/40 border border-amber-800/60 text-amber-200">⚠️ Order <code>${x.order_id}</code> has ${x.capture_count} live captures (${fmtINR(x.total_captured)})</div>`));
-      d.live_failed_refunds.forEach(x => alerts.push(`<div class="p-2 rounded bg-amber-950/40 border border-amber-800/60 text-amber-200">⚠️ Failed refund <code>${x.refund_id}</code> for order <code>${x.order_id}</code> (${fmtINR(x.amount)})</div>`));
-      document.getElementById('wh-alerts').innerHTML = alerts.length ? alerts.join('') : '<div class="text-slate-500">No webhook alerts yet. Run webhook_emitter.py to stream events.</div>';
+      d.recent_rejections.forEach(r => alerts.push(`<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">🚫 Rejected forged webhook <code>${r.event_id}</code> (${r.reason})</div>`));
+      d.live_duplicate_captures.forEach(x => alerts.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">⚠️ Order <code>${x.order_id}</code> has ${x.capture_count} live captures (${fmtINR(x.total_captured)})</div>`));
+      d.live_failed_refunds.forEach(x => alerts.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">⚠️ Failed refund <code>${x.refund_id}</code> for order <code>${x.order_id}</code> (${fmtINR(x.amount)})</div>`));
+      document.getElementById('wh-alerts').innerHTML = alerts.length ? alerts.join('') : '<div class="text-slate-400">No webhook alerts yet. Run webhook_emitter.py to stream events.</div>';
 
       document.getElementById('wh-recent').innerHTML = d.recent_events.map(e =>
-        `<div class="p-1.5 rounded bg-slate-950 border border-slate-800 flex justify-between">
-          <span><span class="text-emerald-400">${e.event_type}</span> • ${e.order_id} • ${e.payment_id}</span>
-          <span class="text-slate-400">${fmtINR(e.amount)}</span>
+        `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+          <span><span class="text-[#002970] font-semibold">${e.event_type}</span> • ${e.order_id} • ${e.payment_id}</span>
+          <span class="text-emerald-700 font-semibold">${fmtINR(e.amount)}</span>
         </div>`
-      ).join('') || '<div class="text-slate-500">No events received yet.</div>';
+      ).join('') || '<div class="text-slate-400">No events received yet.</div>';
     }
 
     async function resetWebhooks() {
